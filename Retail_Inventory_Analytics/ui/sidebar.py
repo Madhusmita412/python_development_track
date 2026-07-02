@@ -2,7 +2,6 @@ import customtkinter as ctk
 from PIL import Image
 from pathlib import Path
 
-self.callback = None
 
 class Sidebar(ctk.CTkFrame):
 
@@ -16,22 +15,28 @@ class Sidebar(ctk.CTkFrame):
         )
 
         self.pack_propagate(False)
-          # Navigation callback
+
+        # Callback for page navigation
         self.callback = None
 
-        self.create_sidebar()
-
-
-
-        # Path to assets folder
-        
+        # Assets Path
         self.base_dir = Path(__file__).resolve().parent.parent
         self.logo_path = self.base_dir / "assets" / "logo.png"
 
+        # Create UI
         self.create_logo()
         self.create_menu()
 
-    # Logo Section
+    
+    # Set Callback
+    
+
+    def set_callback(self, callback):
+        self.callback = callback
+
+    
+    # Logo
+    
 
     def create_logo(self):
 
@@ -46,7 +51,6 @@ class Sidebar(ctk.CTkFrame):
             fill="x"
         )
 
-        # Load Logo Image
         logo_image = ctk.CTkImage(
             light_image=Image.open(self.logo_path),
             dark_image=Image.open(self.logo_path),
@@ -73,7 +77,9 @@ class Sidebar(ctk.CTkFrame):
             padx=12
         )
 
+    
     # Sidebar Menu
+    
 
     def create_menu(self):
 
@@ -127,7 +133,9 @@ class Sidebar(ctk.CTkFrame):
 
         self.highlight("Dashboard")
 
+    
     # Highlight Active Menu
+    
 
     def highlight(self, selected):
 
@@ -146,3 +154,7 @@ class Sidebar(ctk.CTkFrame):
                     fg_color="transparent",
                     font=("Segoe UI", 16)
                 )
+
+        # Call page navigation callback
+        if self.callback:
+            self.callback(selected.lower())

@@ -1,3 +1,5 @@
+from email import message
+
 import customtkinter as ctk
 
 
@@ -44,6 +46,8 @@ class InsightCard(ctk.CTkFrame):
         self.value.configure(
             text=text
         )
+
+        
 
 
 class AnalyticsInsights(ctk.CTkFrame):
@@ -181,28 +185,28 @@ class AnalyticsInsights(ctk.CTkFrame):
             .idxmax()
         )
 
-        self.inventory.update(
-            f"""Total Products : {total_products}
+        self.inventory.update_text(
+        f"""Total Products : {total_products}
 
-                    Inventory Value : ₹{inventory_value:,.0f}
-                    Low Stock Items : {low_stock}
+                Inventory Value : ₹{inventory_value:,.0f}
+                Low Stock Items : {low_stock}
             """
 
         )
 
-                self.category.update(
+        self.category.update_text(
 
                     f"""Highest Inventory Value
 
-        {highest_category}"""
+                    {highest_category}"""
 
                 )
 
-                self.supplier.update(
+        self.supplier.update_text(
 
                     f"""Most Products Supplied By
 
-        {top_supplier}"""
+                    {top_supplier}"""
 
                 )
 
@@ -220,4 +224,4 @@ class AnalyticsInsights(ctk.CTkFrame):
                 "No immediate restocking required."
             )
 
-        self.recommendation.update(message)
+        self.recommendation.update_text(message)

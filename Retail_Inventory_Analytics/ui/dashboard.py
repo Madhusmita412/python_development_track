@@ -222,40 +222,7 @@ class Dashboard:
         self.create_cards()
 
             
-                # Toolbar
-        revenue = (
-            df["Stock"] *
-            df["Price"]
-        ).sum()
-
-        growth = "18%"
-
-        alerts = len(
-            df[
-                df["Stock"] <=
-                df["Reorder Level"]
-            ]
-        )
-
-        best = (
-            df.assign(
-                Value=df["Stock"] * df["Price"]
-            )
-            .groupby("Category")["Value"]
-            .sum()
-            .idxmax()
-        )
-
-        self.summary1.update(
-            f"₹{revenue:,.0f}"
-        )
-
-        self.summary2.update(growth)
-
-        self.summary3.update(str(alerts))
-
-        self.summary4.update(best)    
-
+        
         self.toolbar = Toolbar(self.main_frame)
 
         self.toolbar.pack(
@@ -383,7 +350,7 @@ class Dashboard:
 
         if self.processor.df.empty:
             return
-
+            self.charts.update_dashboard(self.processor.df)
         df = self.processor.df
 
         inventory_value = (
@@ -549,6 +516,42 @@ class Dashboard:
         )
 
         self.inventory_table.load_data(df)
+        self.charts.update_dashboard(df)
+               
+
+        revenue = (
+            df["Stock"] *
+            df["Price"]
+        ).sum()
+
+        growth = "18%"
+
+        alerts = len(
+            df[
+                df["Stock"] <=
+                df["Reorder Level"]
+            ]
+        )
+
+        best = (
+            df.assign(
+                Value=df["Stock"] * df["Price"]
+            )
+            .groupby("Category")["Value"]
+            .sum()
+            .idxmax()
+        )
+
+        self.summary1.update(
+            f"₹{revenue:,.0f}"
+        )
+
+        self.summary2.update(growth)
+
+        self.summary3.update(str(alerts))
+
+        self.summary4.update(best)    
+
 
     
     # Refresh Table

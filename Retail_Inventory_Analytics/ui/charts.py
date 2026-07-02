@@ -210,8 +210,14 @@ class DashboardCharts(ctk.CTkFrame):
         )
 
         ax.set_facecolor("#0F172A")
-
         self.canvases["Inventory Value by Category"].draw()
+
+        self.canvases["Stock Distribution"].draw()
+
+        self.canvases["Products per Supplier"].draw()
+
+        self.canvases["Low Stock Products"].draw()
+        
 
     # =====================================================
     # Stock Distribution
