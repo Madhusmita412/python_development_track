@@ -1,54 +1,36 @@
 import customtkinter as ctk
 
+from ui.theme import BORDER, CARD, PRIMARY, SUCCESS, TEXT, TEXT_LIGHT, WARNING
+
 
 class Toolbar(ctk.CTkFrame):
-
     def __init__(self, parent):
-
         super().__init__(
             parent,
-            height=90,
-            corner_radius=20,
-            fg_color="#1E293B"
+            height=72,
+            corner_radius=8,
+            fg_color=CARD,
+            border_width=1,
+            border_color=BORDER,
         )
 
         self.pack_propagate(False)
-
         self.create_toolbar()
 
-    
-    # Toolbar
-    
     def create_toolbar(self):
-
-        #Left Section
-
-        left_frame = ctk.CTkFrame(
-            self,
-            fg_color="transparent"
-        )
-
-        left_frame.pack(
-            side="left",
-            padx=20,
-            pady=20
-        )
-
-        # Search Box
+        left_frame = ctk.CTkFrame(self, fg_color="transparent")
+        left_frame.pack(side="left", fill="x", expand=True, padx=16, pady=14)
 
         self.search = ctk.CTkEntry(
             left_frame,
-            width=320,
-            height=42,
-            placeholder_text="🔍 Search by Product ID, Name or Supplier..."
+            width=280,
+            height=40,
+            placeholder_text="Search product, category, supplier...",
+            border_color=BORDER,
+            text_color=TEXT,
+            placeholder_text_color=TEXT_LIGHT,
         )
-
-        self.search.pack(
-            side="left",
-            padx=(0, 12)
-        )
-
-        # Category Filter
+        self.search.pack(side="left", padx=(0, 12))
 
         self.category = ctk.CTkOptionMenu(
             left_frame,
@@ -60,125 +42,60 @@ class Toolbar(ctk.CTkFrame):
                 "Furniture",
                 "Networking",
                 "Storage",
-                "Components"
+                "Components",
             ],
             width=170,
-            height=40
+            height=40,
+            fg_color=CARD,
+            button_color="#EEF4FF",
+            button_hover_color="#DBEAFE",
+            text_color=TEXT,
+            dropdown_fg_color=CARD,
         )
-
         self.category.set("All Categories")
-
-        self.category.pack(
-            side="left",
-            padx=8
-        )
-
-        # Status Filter
+        self.category.pack(side="left", padx=8)
 
         self.status = ctk.CTkOptionMenu(
             left_frame,
-            values=[
-                "All Status",
-                "In Stock",
-                "Low Stock",
-                "Out of Stock"
-            ],
+            values=["All Status", "In Stock", "Low Stock", "Out of Stock"],
             width=150,
-            height=40
+            height=40,
+            fg_color=CARD,
+            button_color="#EEF4FF",
+            button_hover_color="#DBEAFE",
+            text_color=TEXT,
+            dropdown_fg_color=CARD,
         )
-
         self.status.set("All Status")
+        self.status.pack(side="left", padx=8)
 
-        self.status.pack(
-            side="left",
-            padx=8
-        )
+        right_frame = ctk.CTkFrame(self, fg_color="transparent")
+        right_frame.pack(side="right", padx=16, pady=14)
 
-        #Right Section
+        self.refresh_btn = self.create_button(right_frame, "Refresh", "#F3F7FC", "#E5EEF8", "#1E3A5F")
+        self.refresh_btn.pack(side="right", padx=5)
 
-        right_frame = ctk.CTkFrame(
-            self,
-            fg_color="transparent"
-        )
+        self.export_btn = self.create_button(right_frame, "Export", WARNING, "#D97706", "white")
+        self.export_btn.pack(side="right", padx=5)
 
-        right_frame.pack(
-            side="right",
-            padx=20,
-            pady=20
-        )
+        self.analyze_btn = self.create_button(right_frame, "Analyze", SUCCESS, "#059669", "white")
+        self.analyze_btn.pack(side="right", padx=5)
 
-        # Refresh Button
+        self.clean_btn = self.create_button(right_frame, "Clean", "#EF4444", "#DC2626", "white")
+        self.clean_btn.pack(side="right", padx=5)
 
-        self.refresh_btn = ctk.CTkButton(
-            right_frame,
-            text="🔄 Refresh",
-            width=110,
-            fg_color="#475569",
-            hover_color="#334155"
-        )
-        
+        self.upload_btn = self.create_button(right_frame, "Upload CSV", PRIMARY, "#1D4ED8", "white", width=120)
+        self.upload_btn.pack(side="right", padx=5)
 
-        self.refresh_btn.pack(
-            side="right",
-            padx=5
-        )
-
-        # Export Button
-
-        self.export_btn = ctk.CTkButton(
-            right_frame,
-            text="📤 Export",
-            width=110,
-            fg_color="#F59E0B",
-            hover_color="#D97706"
-        )
-
-        self.export_btn.pack(
-            side="right",
-            padx=5
-        )
-
-        # Analyze Button
-
-        self.analyze_btn = ctk.CTkButton(
-            right_frame,
-            text="📊 Analyze",
-            width=110,
-            fg_color="#10B981",
-            hover_color="#059669"
-        )
-
-        self.analyze_btn.pack(
-            side="right",
-            padx=5
-        )
-
-        # Clean Button
-
-        self.clean_btn = ctk.CTkButton(
-            right_frame,
-            text="🧹 Clean",
-            width=110,
-            fg_color="#EF4444",
-            hover_color="#DC2626"
-        )
-
-        self.clean_btn.pack(
-            side="right",
-            padx=5
-        )
-
-        # Upload Button
-
-        self.upload_btn = ctk.CTkButton(
-            right_frame,
-            text="📂 Upload CSV",
-            width=130,
-            fg_color="#2563EB",
-            hover_color="#1D4ED8"
-        )
-
-        self.upload_btn.pack(
-            side="right",
-            padx=5
+    def create_button(self, parent, text, color, hover, text_color, width=100):
+        return ctk.CTkButton(
+            parent,
+            text=text,
+            width=width,
+            height=40,
+            corner_radius=8,
+            fg_color=color,
+            hover_color=hover,
+            text_color=text_color,
+            font=("Segoe UI", 13, "bold"),
         )

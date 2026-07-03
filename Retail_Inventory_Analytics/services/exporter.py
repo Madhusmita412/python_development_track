@@ -1,20 +1,12 @@
 import os
-import pandas as pd
-
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.platypus import (
-    SimpleDocTemplate,
-    Table,
-    TableStyle
-)
+from pathlib import Path
 
 
 class Exporter:
 
     def __init__(self):
 
-        self.export_folder = "exports"
+        self.export_folder = Path(__file__).resolve().parent.parent / "exports"
 
         os.makedirs(
             self.export_folder,
@@ -56,10 +48,15 @@ class Exporter:
             "inventory_report.xlsx"
         )
 
-        dataframe.to_excel(
-            path,
-            index=False
-        )
+        try:
+            dataframe.to_excel(
+                path,
+                index=False
+            )
+        except ModuleNotFoundError as error:
+            if error.name != "openpyxl":
+                raise
+            return self.export_csv(dataframe)
 
         return path
 
@@ -71,6 +68,10 @@ class Exporter:
 
         if dataframe.empty:
             return None
+
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle
 
         path = os.path.join(
             self.export_folder,

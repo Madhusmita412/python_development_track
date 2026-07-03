@@ -1,160 +1,165 @@
+from pathlib import Path
+
 import customtkinter as ctk
 from PIL import Image
-from pathlib import Path
+
+from ui.theme import ACTIVE, ACTIVE_TEXT, BORDER, SIDEBAR, TEXT, TEXT_LIGHT
 
 
 class Sidebar(ctk.CTkFrame):
-
     def __init__(self, parent):
-
         super().__init__(
             parent,
-            width=250,
+            width=260,
+            fg_color=SIDEBAR,
             corner_radius=0,
-            fg_color="#1F434E"
+            border_width=1,
+            border_color=BORDER,
         )
 
         self.pack_propagate(False)
-
-        # Callback for page navigation
         self.callback = None
-
-        # Assets Path
+        self.logo_image = None
         self.base_dir = Path(__file__).resolve().parent.parent
-        self.logo_path = self.base_dir / "assets" / "logo.png"
+        self.assets = self.base_dir / "assets"
 
-        # Create UI
         self.create_logo()
         self.create_menu()
-
-    
-    # Set Callback
-    
+        self.create_profile()
 
     def set_callback(self, callback):
         self.callback = callback
 
-    
-    # Logo
-    
-
     def create_logo(self):
+        frame = ctk.CTkFrame(self, fg_color="transparent")
+        frame.pack(fill="x", padx=26, pady=(28, 34))
 
-        logo_frame = ctk.CTkFrame(
-            self,
-            fg_color="transparent"
-        )
+        logo_path = self.assets / "logo.png"
+        if logo_path.exists():
+            self.logo_image = ctk.CTkImage(
+                light_image=Image.open(logo_path),
+                dark_image=Image.open(logo_path),
+                size=(72, 72),
+            )
+            ctk.CTkLabel(frame, image=self.logo_image, text="").pack(side="left")
+        else:
+            fallback = ctk.CTkFrame(frame, width=64, height=64, fg_color=ACTIVE, corner_radius=32)
+            fallback.pack(side="left")
+            fallback.pack_propagate(False)
+            ctk.CTkLabel(
+                fallback,
+                text="IP",
+                font=("Segoe UI", 20, "bold"),
+                text_color=ACTIVE_TEXT,
+            ).pack(expand=True)
 
-        logo_frame.pack(
-            pady=(30, 40),
-            padx=20,
-            fill="x"
-        )
+        text = ctk.CTkFrame(frame, fg_color="transparent")
+        text.pack(side="left", padx=14)
 
-        logo_image = ctk.CTkImage(
-            light_image=Image.open(self.logo_path),
-            dark_image=Image.open(self.logo_path),
-            size=(55, 55)
-        )
+        ctk.CTkLabel(
+            text,
+            text="Inventory",
+            font=("Segoe UI", 24, "bold"),
+            text_color=TEXT,
+        ).pack(anchor="w")
 
-        logo_label = ctk.CTkLabel(
-            logo_frame,
-            image=logo_image,
-            text=""
-        )
-
-        logo_label.pack(side="left")
-
-        title = ctk.CTkLabel(
-            logo_frame,
-            text="Inventory\nPro",
-            justify="left",
-            font=("Segoe UI", 20, "bold")
-        )
-
-        title.pack(
-            side="left",
-            padx=12
-        )
-
-    
-    # Sidebar Menu
-    
+        ctk.CTkLabel(
+            text,
+            text="Pro",
+            font=("Segoe UI", 24, "bold"),
+            text_color=ACTIVE_TEXT,
+        ).pack(anchor="w")
 
     def create_menu(self):
-
         menus = [
-
-            ("📊", "Dashboard"),
-
-            ("📦", "Inventory"),
-
-            ("📈", "Analytics"),
-
-            ("📄", "Reports"),
-
-            ("⚙", "Settings")
-
+            ("dashboard", "Home"),
+            ("inventory", "Inventory"),
+            ("analytics", "Analytics"),
+            ("reports", "Reports"),
+            ("settings", "Settings"),
         ]
 
         self.buttons = {}
+        menu_frame = ctk.CTkFrame(self, fg_color="transparent")
+        menu_frame.pack(fill="x", padx=14)
 
-        for icon, name in menus:
-
-            button = ctk.CTkButton(
-
-                self,
-
-                text=f"{icon}   {name}",
-
-                height=50,
-
-                corner_radius=12,
-
+        for page, label in menus:
+            btn = ctk.CTkButton(
+                menu_frame,
+                text=label,
+                height=54,
                 fg_color="transparent",
-
-                hover_color="#2563EB",
-
+                hover_color=ACTIVE,
+                text_color=TEXT,
                 anchor="w",
-
-                font=("Segoe UI", 16),
-
-                command=lambda n=name: self.highlight(n)
-
+                corner_radius=8,
+                font=("Segoe UI", 15, "bold" if page == "dashboard" else "normal"),
+                command=lambda selected=page: self.highlight(selected),
             )
+            btn.pack(fill="x", pady=6)
+            self.buttons[page] = btn
 
-            button.pack(
-                fill="x",
-                padx=18,
-                pady=6
-            )
-
-            self.buttons[name] = button
-
-        self.highlight("Dashboard")
-
-    
-    # Highlight Active Menu
-    
+        self.highlight("dashboard")
 
     def highlight(self, selected):
+        selected = selected.lower()
+        if selected == "home":
+            selected = "dashboard"
 
-        for name, button in self.buttons.items():
-
-            if name == selected:
-
-                button.configure(
-                    fg_color="#2563EB",
-                    font=("Segoe UI", 16, "bold")
+        for page, btn in self.buttons.items():
+            if page == selected:
+                btn.configure(
+                    fg_color=ACTIVE,
+                    text_color=ACTIVE_TEXT,
+                    font=("Segoe UI", 15, "bold"),
                 )
-
             else:
-
-                button.configure(
+                btn.configure(
                     fg_color="transparent",
-                    font=("Segoe UI", 16)
+                    text_color=TEXT,
+                    font=("Segoe UI", 15),
                 )
 
-        # Call page navigation callback
         if self.callback:
-            self.callback(selected.lower())
+            self.callback(selected)
+
+    def create_profile(self):
+        profile = ctk.CTkFrame(
+            self,
+            fg_color="#F8FAFC",
+            corner_radius=8,
+            border_width=1,
+            border_color=BORDER,
+        )
+        profile.pack(side="bottom", fill="x", padx=18, pady=20)
+
+        row = ctk.CTkFrame(profile, fg_color="transparent")
+        row.pack(fill="x", padx=14, pady=14)
+
+        initials = ctk.CTkFrame(row, width=44, height=44, fg_color=ACTIVE_TEXT, corner_radius=22)
+        initials.pack(side="left")
+        initials.pack_propagate(False)
+
+        ctk.CTkLabel(
+            initials,
+            text="AU",
+            font=("Segoe UI", 14, "bold"),
+            text_color="white",
+        ).pack(expand=True)
+
+        details = ctk.CTkFrame(row, fg_color="transparent")
+        details.pack(side="left", padx=12)
+
+        ctk.CTkLabel(
+            details,
+            text="Admin User",
+            font=("Segoe UI", 14, "bold"),
+            text_color=TEXT,
+        ).pack(anchor="w")
+
+        ctk.CTkLabel(
+            details,
+            text="admin@inventorypro.com",
+            font=("Segoe UI", 11),
+            text_color=TEXT_LIGHT,
+        ).pack(anchor="w")

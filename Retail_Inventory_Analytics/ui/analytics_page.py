@@ -1,116 +1,64 @@
 import customtkinter as ctk
 
-from ui.analytics_cards import AnalyticsCards
-from ui.analytics_charts import AnalyticsCharts
-from ui.analytics_tables import AnalyticsTables
-from ui.analytics_insights import AnalyticsInsights
+from ui.charts import DashboardCharts
+from ui.dashboard_summary import SummaryCard
+from ui.theme import BACKGROUND, PRIMARY, PURPLE, SUCCESS, TEXT, TEXT_LIGHT, WARNING
 
 
 class AnalyticsPage(ctk.CTkFrame):
-
     def __init__(self, parent):
-
-        super().__init__(
-            parent,
-            fg_color="#0F172A"
-        )
-
+        super().__init__(parent, fg_color=BACKGROUND)
+        self.summary_cards = []
         self.create_page()
 
-    # =====================================================
-    # Create Analytics Page
-    # =====================================================
-
     def create_page(self):
-
-        # ---------------- Header ----------------
-
-        header = ctk.CTkFrame(
+        ctk.CTkLabel(
             self,
-            fg_color="transparent"
-        )
+            text="Analytics",
+            font=("Segoe UI", 30, "bold"),
+            text_color=TEXT,
+        ).pack(anchor="w", padx=25, pady=(24, 6))
 
-        header.pack(
-            fill="x",
-            padx=25,
-            pady=(20, 10)
-        )
-
-        title = ctk.CTkLabel(
-            header,
-            text="📊 Business Analytics Dashboard",
-            font=("Segoe UI", 30, "bold")
-        )
-
-        title.pack(
-            side="left"
-        )
-
-        subtitle = ctk.CTkLabel(
-            header,
-            text="Power BI Style Business Intelligence",
+        ctk.CTkLabel(
+            self,
+            text="Category value, stock distribution, supplier coverage, and reorder risk.",
             font=("Segoe UI", 15),
-            text_color="gray80"
-        )
+            text_color=TEXT_LIGHT,
+        ).pack(anchor="w", padx=25, pady=(0, 18))
 
-        subtitle.pack(
-            side="left",
-            padx=20,
-            pady=(10, 0)
-        )
+        cards = ctk.CTkFrame(self, fg_color="transparent")
+        cards.pack(fill="x", padx=19, pady=(0, 12))
 
-        # ---------------- KPI Cards ----------------
+        for icon, title, color in [
+            ("Rs", "Inventory Value", SUCCESS),
+            ("#", "Products", PRIMARY),
+            ("!", "Low Stock", WARNING),
+            ("S", "Suppliers", PURPLE),
+        ]:
+            card = SummaryCard(cards, icon, title, color)
+            card.pack(side="left", expand=True, fill="x", padx=6)
+            self.summary_cards.append(card)
 
-        self.cards = AnalyticsCards(self)
-
-        self.cards.pack(
-            fill="x",
-            padx=25,
-            pady=(10, 20)
-        )
-
-        # ---------------- Charts ----------------
-
-        self.charts = AnalyticsCharts(self)
-
-        self.charts.pack(
-            fill="both",
-            expand=True,
-            padx=25,
-            pady=(0, 20)
-        )
-
-        # ---------------- Tables ----------------
-
-        self.tables = AnalyticsTables(self)
-
-        self.tables.pack(
-            fill="both",
-            expand=True,
-            padx=25,
-            pady=(0, 20)
-        )
-
-        # ---------------- Insights ----------------
-
-        self.insights = AnalyticsInsights(self)
-
-        self.insights.pack(
-            fill="x",
-            padx=25,
-            pady=(0, 25)
-        )
-
-    # =====================================================
-    # Update Analytics Dashboard
-    # =====================================================
+        self.charts = DashboardCharts(self)
+        self.charts.pack(fill="both", expand=True, padx=15, pady=(0, 18))
 
     def update_dashboard(self, dataframe):
+        if dataframe.empty:
+            return
 
-        self.cards.update_cards(dataframe)
+        revenue = (dataframe["Stock"] * dataframe["Price"]).sum()
+        low_stock = len(dataframe[dataframe["Stock"] <= dataframe["Reorder Level"]])
+        suppliers = dataframe["Supplier"].nunique()
 
-        self.charts.update_charts(dataframe)
+        values = [
+            (f"Rs. {revenue:,.0f}", "Total stock value", SUCCESS),
+            (str(len(dataframe)), "Inventory records", PRIMARY),
+            (str(low_stock), "Needs attention", WARNING),
+            (str(suppliers), "Active suppliers", PURPLE),
+        ]
 
-        self.tables.update_tables(dataframe)
+        for card, (value, subtitle, color) in zip(self.summary_cards, values):
+            card.update_value(value)
+            card.update_subtitle(subtitle, color)
 
-        self.insights.update_insights(dataframe)
+        self.charts.update_dashboard(dataframe)

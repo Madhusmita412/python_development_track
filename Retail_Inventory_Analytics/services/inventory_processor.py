@@ -7,6 +7,16 @@ class InventoryProcessor:
 
         # Initialize an empty DataFrame
         self.df = pd.DataFrame()
+        self.required_columns = [
+            "Product ID",
+            "Product Name",
+            "Category",
+            "Supplier",
+            "Stock",
+            "Price",
+            "Reorder Level",
+            "Status",
+        ]
 
     
     # Load CSV
@@ -15,6 +25,13 @@ class InventoryProcessor:
     def load_csv(self, file_path):
 
         self.df = pd.read_csv(file_path)
+        missing_columns = [
+            column for column in self.required_columns if column not in self.df.columns
+        ]
+
+        if missing_columns:
+            missing = ", ".join(missing_columns)
+            raise ValueError(f"CSV is missing required columns: {missing}")
 
         return self.df
 
@@ -141,28 +158,28 @@ class InventoryProcessor:
             self.df["Product Name"]
             .astype(str)
             .str.lower()
-            .str.contains(keyword)
+            .str.contains(keyword, regex=False)
 
             |
 
             self.df["Product ID"]
             .astype(str)
             .str.lower()
-            .str.contains(keyword)
+            .str.contains(keyword, regex=False)
 
             |
 
             self.df["Supplier"]
             .astype(str)
             .str.lower()
-            .str.contains(keyword)
+            .str.contains(keyword, regex=False)
 
             |
 
             self.df["Category"]
             .astype(str)
             .str.lower()
-            .str.contains(keyword)
+            .str.contains(keyword, regex=False)
 
         ]
 

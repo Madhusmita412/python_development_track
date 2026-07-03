@@ -1,4 +1,9 @@
 from ui.dashboard import Dashboard
+from ui.login import LoginWindow
 
-app = Dashboard()
-app.run()
+
+login = LoginWindow()
+
+if login.run():
+    app = Dashboard()
+    app.run()

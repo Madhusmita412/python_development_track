@@ -1,129 +1,67 @@
-import customtkinter as ctk
 from datetime import datetime
+
+import customtkinter as ctk
+
+from ui.theme import BORDER, CARD, PRIMARY, PRIMARY_HOVER, SUBTITLE_FONT, TEXT, TEXT_LIGHT, TITLE_FONT
 
 
 class Header(ctk.CTkFrame):
-
-    def __init__(self, parent):
-
+    def __init__(self, parent, theme_callback=None, mode="Light"):
         super().__init__(
             parent,
-            height=100,
-            corner_radius=20,
-            fg_color="#1E293B"
+            fg_color=CARD,
+            corner_radius=8,
+            border_width=1,
+            border_color=BORDER,
+            height=108,
         )
 
         self.pack_propagate(False)
-
+        self.theme_callback = theme_callback
+        self.mode = mode
         self.create_header()
 
-   
-    # Create Header
-   
-
     def create_header(self):
+        left = ctk.CTkFrame(self, fg_color="transparent")
+        left.pack(side="left", fill="both", expand=True, padx=28, pady=18)
 
-        # ---------------- Left Side ----------------
+        ctk.CTkLabel(
+            left,
+            text="Retail Inventory Analytics",
+            font=TITLE_FONT,
+            text_color=TEXT,
+        ).pack(anchor="w")
 
-        left_frame = ctk.CTkFrame(
-            self,
-            fg_color="transparent"
+        ctk.CTkLabel(
+            left,
+            text="Inventory management and business intelligence platform",
+            font=SUBTITLE_FONT,
+            text_color=TEXT_LIGHT,
+        ).pack(anchor="w", pady=(6, 0))
+
+        right = ctk.CTkFrame(self, fg_color="transparent")
+        right.pack(side="right", padx=25, pady=20)
+
+        date = datetime.now().strftime("%d %b %Y")
+        ctk.CTkLabel(
+            right,
+            text=date,
+            font=("Segoe UI", 14, "bold"),
+            text_color=TEXT,
+        ).pack(anchor="e", pady=(0, 8))
+
+        switch = ctk.CTkSwitch(
+            right,
+            text="Light mode",
+            progress_color=PRIMARY,
+            button_color=PRIMARY,
+            button_hover_color=PRIMARY_HOVER,
+            command=self.toggle_theme,
         )
-
-        left_frame.pack(
-            side="left",
-            padx=25,
-            pady=18
-        )
-
-        title = ctk.CTkLabel(
-            left_frame,
-            text="Retail Inventory Analytics Dashboard",
-            font=("Segoe UI", 28, "bold")
-        )
-
-        title.pack(anchor="w")
-
-        subtitle = ctk.CTkLabel(
-            left_frame,
-            text="Inventory Management & Business Intelligence Platform",
-            font=("Segoe UI", 14),
-            text_color="gray80"
-        )
-
-        subtitle.pack(anchor="w")
-
-        # ---------------- Right Side ----------------
-
-        right_frame = ctk.CTkFrame(
-            self,
-            fg_color="transparent"
-        )
-
-        right_frame.pack(
-            side="right",
-            padx=25,
-            pady=15
-        )
-
-        # Date
-
-        today = datetime.now().strftime("%d %b %Y")
-
-        date_label = ctk.CTkLabel(
-            right_frame,
-            text=f"📅 {today}",
-            font=("Segoe UI", 14)
-        )
-
-        date_label.pack(anchor="e")
-
-        # Theme Switch
-
-        self.theme_switch = ctk.CTkSwitch(
-            right_frame,
-            text="🌙 Dark Mode",
-            command=self.toggle_theme
-        )
-
-        self.theme_switch.select()
-
-        self.theme_switch.pack(
-            anchor="e",
-            pady=(12, 0)
-        )
-
-        # Admin
-
-        admin = ctk.CTkLabel(
-            right_frame,
-            text="👤 Admin",
-            font=("Segoe UI", 16, "bold")
-        )
-
-        admin.pack(
-            anchor="e",
-            pady=(12, 0)
-        )
-
-   
-    # Theme Switch
-   
+        switch.pack(anchor="e")
+        if self.mode == "Light":
+            switch.select()
 
     def toggle_theme(self):
-
-        if self.theme_switch.get():
-
-            ctk.set_appearance_mode("Dark")
-
-            self.theme_switch.configure(
-                text="🌙 Dark Mode"
-            )
-
-        else:
-
-            ctk.set_appearance_mode("Light")
-
-            self.theme_switch.configure(
-                text="☀ Light Mode"
-            )
+        if self.theme_callback:
+            self.theme_callback("Dark" if ctk.get_appearance_mode() == "Light" else "Light")
