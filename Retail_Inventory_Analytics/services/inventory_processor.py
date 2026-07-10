@@ -87,7 +87,22 @@ class InventoryProcessor:
                 errors="coerce"
             ).fillna(0)
 
+        self.df["Stock"] = self.df["Stock"].clip(lower=0)
+        self.df["Price"] = self.df["Price"].clip(lower=0)
+        self.df["Reorder Level"] = self.df["Reorder Level"].clip(lower=0)
+        self.df["Status"] = self.df.apply(self.calculate_status, axis=1)
+
         return self.df
+
+    def calculate_status(self, row):
+        stock = row["Stock"]
+        reorder_level = row["Reorder Level"]
+
+        if stock <= 0:
+            return "Out of Stock"
+        if stock <= reorder_level:
+            return "Low Stock"
+        return "In Stock"
 
     
     # Dashboard KPIs

@@ -130,6 +130,7 @@ class DashboardCharts(ctk.CTkFrame):
 
     def update_dashboard(self, dataframe, animated=True):
         if dataframe.empty:
+            self.draw_empty_state()
             return
 
         if self.animation_job:
@@ -141,6 +142,29 @@ class DashboardCharts(ctk.CTkFrame):
             return
 
         self.draw_dashboard(dataframe, 1)
+
+    def draw_empty_state(self):
+        if self.animation_job:
+            self.after_cancel(self.animation_job)
+            self.animation_job = None
+
+        for title, ax in self.axes.items():
+            ax.clear()
+            self.apply_axis_style(ax)
+            ax.text(
+                0.5,
+                0.5,
+                "No matching data",
+                ha="center",
+                va="center",
+                fontsize=12,
+                fontweight="bold",
+                color=self.theme_color(TEXT_LIGHT),
+                transform=ax.transAxes,
+            )
+            ax.set_xticks([])
+            ax.set_yticks([])
+            self.draw_canvas(title)
 
     def animate_dashboard(self, dataframe):
         self.draw_loading_state()
@@ -194,6 +218,11 @@ class DashboardCharts(ctk.CTkFrame):
             .sum()
             .sort_values(ascending=False)
         )
+        if values.empty or values.max() <= 0:
+            self.draw_empty_chart(ax, "No inventory value")
+            self.draw_canvas("Inventory Value by Category")
+            return
+
         labels = [self.shorten(category, 11) for category in values.index]
 
         colors = [PRIMARY, SUCCESS, WARNING, PURPLE, DANGER, CYAN]
@@ -232,6 +261,12 @@ class DashboardCharts(ctk.CTkFrame):
         ax.clear()
 
         stock = dataframe.groupby("Category")["Stock"].sum().sort_values(ascending=False)
+        stock = stock[stock > 0]
+        if stock.empty:
+            self.draw_empty_chart(ax, "No stock available")
+            self.draw_canvas("Stock Distribution")
+            return
+
         colors = [PRIMARY, SUCCESS, WARNING, PURPLE, DANGER, CYAN, "#14B8A6", "#F97316"]
         alpha = max(0.18, progress)
         rgba_colors = [to_rgba(color, alpha) for color in colors[: len(stock)]]
@@ -276,6 +311,11 @@ class DashboardCharts(ctk.CTkFrame):
         ax.clear()
 
         suppliers = dataframe.groupby("Supplier").size().sort_values(ascending=False).head(8)
+        if suppliers.empty:
+            self.draw_empty_chart(ax, "No supplier data")
+            self.draw_canvas("Products per Supplier")
+            return
+
         labels = [self.shorten(supplier, 9) for supplier in suppliers.index]
         point_count = max(1, round(len(labels) * progress))
         x_positions = list(range(len(labels)))
@@ -362,3 +402,20 @@ class DashboardCharts(ctk.CTkFrame):
             ax.set_xlim(0, low_stock["Stock"].max() * 1.28)
         ax.margins(x=0.15)
         self.draw_canvas("Low Stock Products")
+
+    def draw_empty_chart(self, ax, message):
+        ax.clear()
+        self.apply_axis_style(ax)
+        ax.text(
+            0.5,
+            0.5,
+            message,
+            ha="center",
+            va="center",
+            fontsize=12,
+            fontweight="bold",
+            color=self.theme_color(TEXT_LIGHT),
+            transform=ax.transAxes,
+        )
+        ax.set_xticks([])
+        ax.set_yticks([])

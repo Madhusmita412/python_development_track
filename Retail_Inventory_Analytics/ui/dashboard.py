@@ -75,6 +75,7 @@ class Dashboard:
         self.show_page("dashboard")
 
     def show_page(self, page_name):
+        page_name = page_name.lower()
         self.current_page = page_name
         for widget in self.main_frame.winfo_children():
             widget.destroy()
@@ -291,7 +292,7 @@ class Dashboard:
         self.toolbar.search.bind("<KeyRelease>", self.search_inventory)
         self.toolbar.category.configure(command=self.apply_filters)
         self.toolbar.status.configure(command=self.apply_filters)
-        self.toolbar.analyze_btn.configure(command=lambda: self.sidebar.highlight("Analytics"))
+        self.toolbar.analyze_btn.configure(command=lambda: self.sidebar.highlight("analytics"))
         self.toolbar.clean_btn.configure(command=self.clean_inventory)
 
         if not self.processor.df.empty:
@@ -501,7 +502,19 @@ class Dashboard:
         self.toolbar.category.set(current if current in categories else "All Categories")
 
     def update_summary_cards(self, df):
-        if not self.summary_cards or df.empty:
+        if not self.summary_cards:
+            return
+
+        if df.empty:
+            values = [
+                ("Rs. 0", "No matching records", TEXT_LIGHT),
+                ("0%", "No trend available", TEXT_LIGHT),
+                ("0", "No alerts in view", TEXT_LIGHT),
+                ("-", "No category selected", TEXT_LIGHT),
+            ]
+            for card, (value, subtitle, color) in zip(self.summary_cards, values):
+                card.update_value(value)
+                card.update_subtitle(subtitle, color)
             return
 
         revenue = (df["Stock"] * df["Price"]).sum()
@@ -528,13 +541,17 @@ class Dashboard:
         if not self.kpi_cards:
             return
 
-        kpis = self.processor.calculate_kpis()
         self.kpi_cards["products"].update_value(str(len(df)))
         self.kpi_cards["value"].update_value(f"Rs. {(df['Stock'] * df['Price']).sum():,.0f}")
         self.kpi_cards["low_stock"].update_value(str(len(df[df["Stock"] <= df["Reorder Level"]])))
         self.kpi_cards["suppliers"].update_value(str(df["Supplier"].nunique()))
 
     def update_insights(self, df):
+        if df.empty:
+            self.insight_left.configure(text="No products match the current filters.")
+            self.insight_right.configure(text="Adjust search or filters to view restock guidance.")
+            return
+
         top = df.assign(Value=df["Stock"] * df["Price"]).sort_values("Value", ascending=False).head(4)
         top_text = "\n".join(
             f"{row['Product Name']} - Rs. {row['Value']:,.0f}" for _, row in top.iterrows()
@@ -557,7 +574,7 @@ class Dashboard:
             self.records_label.configure(text=f"Total Records: {len(df)}")
         if self.updated_label:
             self.updated_label.configure(text=f"Last Updated: {datetime.now().strftime('%d %b %Y %I:%M %p')}")
-        self.set_status("Data loaded successfully")
+        self.set_status("No matching records" if df.empty else "Data loaded successfully")
 
     def set_status(self, message):
         if self.status_label:
