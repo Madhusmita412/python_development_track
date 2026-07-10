@@ -1,12 +1,4 @@
-"""
-=========================================================
-MediCore ERP - Pharmacy Models
-=========================================================
-Dataclasses over `suppliers`, `medicines`, and `inventory`.
-InventoryBatch carries the two alert predicates (low stock,
-expiring soon) as properties, so pharmacy_service and the UI
-both read the same definition instead of re-deriving it.
-"""
+
 
 from dataclasses import dataclass
 from typing import Any

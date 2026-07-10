@@ -1,22 +1,8 @@
-"""
-=========================================================
-MediCore ERP - Database Seeding
-=========================================================
-Bootstraps the roles every login depends on, one demo user per
-role for the login screen's "Demo Credentials" panel, and just
-enough demo clinical/pharmacy/room data that the dashboard and
-every list screen has something real to show on first run -
-including a deliberately low-stock medicine and a
-near-expiry medicine so the Pharmacy alerts have something to
-flag immediately.
 
-Run directly (`python -m database.seed`) after `database.schema`
-has created the tables. Safe to run more than once - it checks
-whether `roles` already has rows and skips entirely if so.
-"""
 
 import json
 from datetime import date, timedelta
+from unicodedata import name
 
 from database.connection import Database
 from utils.constants import ROLE_PERMISSIONS, Role
@@ -105,11 +91,18 @@ class Seeder:
             )
 
     def _role_id(self, role: Role) -> int:
-        return self.db.fetch_one("SELECT id FROM roles WHERE role_name = ?", (role.value,))["id"]
+        row = self.db.fetch_one(
+            "SELECT id FROM roles WHERE role_name = ?",
+            (role.value,)
+        )
 
-    # ---------------------------------------------------
-    # Departments
-    # ---------------------------------------------------
+        if row is None:
+            raise ValueError("Record not found.")
+
+            record_id = row["id"]
+            # ---------------------------------------------------
+            # Departments
+            # ---------------------------------------------------
 
     def _seed_departments(self) -> None:
         for name, description in self._DEPARTMENTS:
@@ -119,15 +112,21 @@ class Seeder:
             )
 
     def _department_id(self, name: str) -> int:
-        return self.db.fetch_one("SELECT id FROM departments WHERE name = ?", (name,))["id"]
+        row = self.db.fetch_one(
+            "SELECT id FROM departments WHERE name = ?",
+            (name,)
+    )
+
+        if row is None:
+            raise ValueError(f"Department '{name}' not found.")
+
+            return row["id"]
 
     # ---------------------------------------------------
     # Employees & Doctors
     # ---------------------------------------------------
 
-    def _seed_employees_and_doctors(self) -> int:
-        """Returns the employee_id of the first demo doctor so the
-        'doctor' demo login can be linked to a real doctor record."""
+    def _seed_employees_and_doctors(self) ->int:
         first_employee_id = None
 
         for index, (full_name, department_name, specialization, qualification, experience, fee) in enumerate(
@@ -162,7 +161,17 @@ class Seeder:
                     json.dumps({"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "hours": "09:00-17:00"}),
                 ),
             )
-            doctor_id = self.db.fetch_one("SELECT id FROM doctors WHERE employee_id = ?", (employee_id,))["id"]
+            doctor_row = self.db.fetch_one(
+                "SELECT id FROM doctors WHERE employee_id = ?",
+                (employee_id,)
+            )
+
+            if doctor_row is None:
+                raise ValueError(f"No doctor found for employee_id {employee_id}.")
+
+            doctor_id = doctor_row["id"]
+
+
             self.db.execute(
                 "UPDATE departments SET head_doctor_id = ? WHERE id = ? AND head_doctor_id IS NULL",
                 (doctor_id, department_id),
@@ -171,7 +180,7 @@ class Seeder:
             if first_employee_id is None:
                 first_employee_id = employee_id
 
-        return first_employee_id
+            return first_employee_id
 
     # ---------------------------------------------------
     # Users (login accounts - one per role, for the Demo Credentials panel)

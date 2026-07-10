@@ -1,53 +1,117 @@
 """
 =========================================================
-MediCore - Hospital Billing System
-Theme Configuration
+MediCore ERP
+Professional Enterprise Theme
 =========================================================
 """
 
 import customtkinter as ctk
 
-
 # Appearance
-
 
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
 
+# Application
 
-# Main Colors
+APP_NAME = "MediCore ERP"
+APP_SUBTITLE = "Smart Hospital Management & Billing System"
 
+# Window
+
+WINDOW_WIDTH = 1600
+WINDOW_HEIGHT = 900
+
+# Brand Colors
 
 PRIMARY = "#2563EB"
-PRIMARY_DARK = "#1D4ED8"
+PRIMARY_HOVER = "#1D4ED8"
+PRIMARY_LIGHT = "#DBEAFE"
+
+SECONDARY = "#3B82F6"
 
 SUCCESS = "#10B981"
-WARNING = "#F59E0B"
-DANGER = "#EF4444"
+SUCCESS_LIGHT = "#D1FAE5"
 
-BACKGROUND = "#F8FAFC"
+WARNING = "#F59E0B"
+WARNING_LIGHT = "#FEF3C7"
+
+DANGER = "#EF4444"
+DANGER_LIGHT = "#FEE2E2"
+
+INFO = "#06B6D4"
+INFO_LIGHT = "#CFFAFE"
+
+PURPLE = "#7C3AED"
+PURPLE_LIGHT = "#EDE9FE"
+
+# Background
+
+BACKGROUND = "#F1F5F9"
+
+BACKGROUND_ALT = "#F8FAFC"
+
+SURFACE = "#FFFFFF"
+
+SURFACE_LIGHT = "#FCFCFD"
 
 CARD = "#FFFFFF"
 
-SIDEBAR = "#1E293B"
+CARD_HOVER = "#F8FAFC"
 
 HEADER = "#FFFFFF"
 
+SIDEBAR = "#0F172A"
 
-# Text Colors
+SIDEBAR_HOVER = "#1E293B"
 
+SIDEBAR_ACTIVE = "#2563EB"
 
-TEXT = "#111827"
+# Text
+
+TEXT = "#0F172A"
+
+TEXT_SECONDARY = "#475569"
 
 TEXT_LIGHT = "#64748B"
 
+TEXT_MUTED = "#94A3B8"
+
 TEXT_WHITE = "#FFFFFF"
 
-BORDER = "#E5E7EB"
+# Borders
 
+BORDER = "#E2E8F0"
 
-# Card Colors
+DIVIDER = "#CBD5E1"
 
+INPUT_BORDER = "#CBD5E1"
+
+TABLE_BORDER = "#E5E7EB"
+
+# Table
+
+TABLE_HEADER = "#F8FAFC"
+
+TABLE_ROW = "#FFFFFF"
+
+TABLE_ALT_ROW = "#F8FAFC"
+
+TABLE_SELECTED = "#DBEAFE"
+
+# Status Colors
+
+STATUS_PENDING = "#F59E0B"
+
+STATUS_SUCCESS = "#10B981"
+
+STATUS_FAILED = "#EF4444"
+
+STATUS_ACTIVE = "#2563EB"
+
+STATUS_DISABLED = "#94A3B8"
+
+# Dashboard Cards
 
 CARD_BLUE = "#DBEAFE"
 
@@ -59,9 +123,9 @@ CARD_RED = "#FEE2E2"
 
 CARD_PURPLE = "#EDE9FE"
 
+CARD_CYAN = "#CFFAFE"
 
 # Hover Colors
-
 
 HOVER_BLUE = "#1D4ED8"
 
@@ -69,46 +133,155 @@ HOVER_GREEN = "#059669"
 
 HOVER_RED = "#DC2626"
 
+HOVER_ORANGE = "#D97706"
+
+# Radius
+
+CARD_RADIUS = 22
+
+BUTTON_RADIUS = 12
+
+ENTRY_RADIUS = 12
+
+POPUP_RADIUS = 18
+
+# Sizes
+
+HEADER_HEIGHT = 80
+
+SIDEBAR_WIDTH = 260
+
+SEARCH_HEIGHT = 42
+
+BUTTON_HEIGHT = 42
+
+ENTRY_HEIGHT = 42
+
+KPI_CARD_HEIGHT = 150
+
+# Padding
+
+PAD_X = 20
+
+PAD_Y = 20
+
+SECTION_GAP = 25
+
+CARD_PADDING = 20
 
 # Fonts
 
+TITLE_FONT = ("Segoe UI", 30, "bold")
 
-TITLE_FONT = ("Segoe UI", 28, "bold")
+HEADER_FONT = ("Segoe UI", 24, "bold")
 
-HEADER_FONT = ("Segoe UI", 22, "bold")
+SUBHEADER_FONT = ("Segoe UI", 20, "bold")
 
-SUBTITLE_FONT = ("Segoe UI", 16)
+CARD_TITLE_FONT = ("Segoe UI", 14)
+
+CARD_VALUE_FONT = ("Segoe UI", 30, "bold")
 
 BODY_FONT = ("Segoe UI", 14)
 
 SMALL_FONT = ("Segoe UI", 12)
 
-BUTTON_FONT = ("Segoe UI", 15, "bold")
+BUTTON_FONT = ("Segoe UI", 14, "bold")
 
 TABLE_FONT = ("Segoe UI", 13)
 
+LABEL_FONT = ("Segoe UI", 13)
 
-# Dimensions
+# Icons
 
+ICON_SIZE = 22
 
-WINDOW_WIDTH = 1600
+SMALL_ICON = 18
 
-WINDOW_HEIGHT = 900
+LARGE_ICON = 30
 
-SIDEBAR_WIDTH = 260
+# Charts
 
-HEADER_HEIGHT = 80
+CHART_COLORS = [
+    "#2563EB",
+    "#10B981",
+    "#F59E0B",
+    "#7C3AED",
+    "#06B6D4",
+    "#EF4444",
+]
 
-CARD_RADIUS = 20
+GRID_COLOR = "#E2E8F0"
 
-BUTTON_RADIUS = 12
+AXIS_COLOR = "#64748B"
 
-ENTRY_RADIUS = 10
+# Animation
 
+ANIMATION_SPEED = 12
 
-# Padding
+HOVER_ANIMATION = True
 
+ENABLE_FADE = True
 
-PAD_X = 20
+# Shadow
 
-PAD_Y = 20
+SHADOW = "#CBD5E1"
+
+CARD_ELEVATION = 4
+
+# Login
+
+LOGIN_LEFT = "#FFFFFF"
+
+LOGIN_RIGHT = "#2563EB"
+
+LOGIN_BUTTON = PRIMARY
+
+LOGIN_BUTTON_HOVER = PRIMARY_HOVER
+
+# Sidebar Menu
+
+MENU_FONT = ("Segoe UI", 15)
+
+MENU_ACTIVE_BG = PRIMARY
+
+MENU_ACTIVE_TEXT = "#FFFFFF"
+
+MENU_HOVER_BG = "#1E293B"
+
+MENU_TEXT = "#CBD5E1"
+
+# Dashboard Greeting
+
+WELCOME_TITLE = ("Segoe UI", 28, "bold")
+
+WELCOME_SUBTITLE = ("Segoe UI", 14)
+
+# Notification
+
+NOTIFICATION_SUCCESS = "#10B981"
+
+NOTIFICATION_WARNING = "#F59E0B"
+
+NOTIFICATION_ERROR = "#EF4444"
+
+NOTIFICATION_INFO = "#2563EB"
+
+# Buttons
+
+PRIMARY_BUTTON = PRIMARY
+
+SUCCESS_BUTTON = SUCCESS
+
+WARNING_BUTTON = WARNING
+
+DANGER_BUTTON = DANGER
+
+SECONDARY_BUTTON = "#E2E8F0"
+
+# Misc
+
+LOGO_SIZE = 40
+
+PROFILE_SIZE = 42
+
+AVATAR_SIZE = 50

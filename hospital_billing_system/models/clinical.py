@@ -1,12 +1,4 @@
-"""
-=========================================================
-MediCore ERP - Clinical Models
-=========================================================
-Dataclasses over `appointments`, `rooms`, and `laboratory`.
-Same JOIN-tolerant `from_row` pattern as the other models -
-human-readable names (patient_name, doctor_name, ...) are
-picked up when the query provides them, left None otherwise.
-"""
+
 
 from dataclasses import dataclass
 from typing import Any

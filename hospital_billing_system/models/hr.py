@@ -1,14 +1,4 @@
-"""
-=========================================================
-MediCore ERP - HR Models
-=========================================================
-Dataclasses over `departments`, `employees`, and `doctors`.
-Each `from_row` tolerates either a plain `SELECT * FROM <table>`
-row or a row from a query that JOINs in a human-readable name
-(e.g. department_name, head_doctor_name) - the extra field is
-picked up when present and left None otherwise, so services can
-choose the cheaper query when the extra name isn't needed.
-"""
+
 
 import json
 from dataclasses import dataclass

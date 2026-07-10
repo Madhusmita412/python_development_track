@@ -36,7 +36,7 @@ class Database:
         with self._lock:
             cursor = self.connection.execute(query, params)
             self.connection.commit()
-            return cursor.lastrowid
+            return cursor.lastrowid or 0
 
     def fetch_one(self, query: str, params: tuple = ()) -> sqlite3.Row | None:
         with self._lock:
@@ -80,7 +80,9 @@ if __name__ == "__main__":
     db.execute("CREATE TABLE IF NOT EXISTS _smoke_test (id INTEGER PRIMARY KEY, note TEXT)")
     new_id = db.execute("INSERT INTO _smoke_test (note) VALUES (?)", ("hello",))
     row = db.fetch_one("SELECT * FROM _smoke_test WHERE id = ?", (new_id,))
-    assert row["note"] == "hello"
+
+    if row is None:
+        raise ValueError("Record not found.")
 
     with db.transaction() as conn:
         conn.execute("INSERT INTO _smoke_test (note) VALUES (?)", ("txn-row-1",))

@@ -7,6 +7,7 @@ from tkinter import messagebox, simpledialog, ttk
 
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+from matplotlib.table import table
 
 from database.schema import Schema
 from database.seed import Seeder
@@ -18,6 +19,11 @@ from services.report_service import ReportService
 from utils.constants import BillItemType, Gender, PaymentMethod
 from utils.formatters import format_currency
 from utils.validators import ValidationError
+from tkinter import filedialog
+import shutil
+import os
+import sys
+import subprocess
 
 try:
     from PIL import Image, ImageTk
@@ -209,9 +215,11 @@ class ChartCard(Card):
 
 
 class Sidebar(tk.Frame):
-    def __init__(self, parent, app):
+    def __init__(self, parent, controller, current_user):
         super().__init__(parent, bg=COLORS["sidebar"], width=246)
-        self.app = app
+        self.controller = controller
+        self.current_user = current_user
+        self.role = current_user["role_name"]
         self.buttons = {}
         self.pack_propagate(False)
         self._build()
@@ -219,26 +227,104 @@ class Sidebar(tk.Frame):
     def _build(self):
         brand = tk.Frame(self, bg=COLORS["sidebar"])
         brand.pack(fill="x", padx=22, pady=(22, 18))
-        logo = self.app.image("logo.png.png", (44, 28))
+        logo = self.controller.image("logo.png.png", (44, 28))
         if logo:
             tk.Label(brand, image=logo, bg=COLORS["sidebar"]).pack(anchor="w", pady=(0, 10))
         tk.Label(brand, text="MediCore ERP", bg=COLORS["sidebar"], fg="#FFFFFF", font=(FONT, 17, "bold")).pack(anchor="w")
         tk.Label(brand, text="Hospital Management Suite", bg=COLORS["sidebar"], fg=COLORS["sidebar_brand_muted"], font=(FONT, 9)).pack(anchor="w", pady=(3, 0))
 
-        nav = (
-            ("Dashboard", self.app.show_dashboard),
-            ("Patients", self.app.show_patients),
-            ("Doctors", self.app.show_doctors),
-            ("Appointments", lambda: self.app.show_placeholder("Appointments", "Schedule and manage doctor visits.", "dashboard.png")),
-            ("Pharmacy", lambda: self.app.show_placeholder("Pharmacy", "Inventory, batches, reorder alerts, and expiry monitoring.", "billing.png")),
-            ("Billing", self.app.show_billing),
-            ("Reports", lambda: self.app.show_placeholder("Reports", "Revenue, department, patient, and medicine reports.", "dashboard.png")),
-            ("Settings", lambda: self.app.show_placeholder("Settings", "Hospital profile, tax, roles, and system preferences.", "hospital_illustration.png")),
-        )
+        if self.role == "Administrator":
+
+            nav = (
+                ("Dashboard", self.controller.show_dashboard),
+                ("Patients", self.controller.show_patients),
+                ("Doctors", self.controller.show_doctors),
+                ("Appointments", lambda: self.controller.show_placeholder(
+                "Appointments",
+                "Schedule and manage doctor visits.",
+                "dashboard.png"
+                )),
+                ("Pharmacy", lambda: self.controller.show_placeholder(
+                "Pharmacy",
+                "Inventory, batches, reorder alerts, and expiry monitoring.",
+                "billing.png"
+                )),
+                ("Billing", self.controller.show_billing),
+                ("Reports", lambda: self.controller.show_placeholder(
+                "Reports",
+                "Revenue, department, patient, and medicine reports.",
+                "dashboard.png"
+                )),
+                ("Settings", lambda: self.controller.show_placeholder(
+                "Settings",
+                "Hospital profile, tax, roles, and system preferences.",
+                "hospital_illustration.png"
+                )),
+            )
+
+
+        elif self.role == "Doctor":
+
+            nav = (
+                ("Dashboard", self.controller.show_dashboard),
+                ("Patients", self.controller.show_patients),
+                ("Appointments", lambda: self.controller.show_placeholder(
+                    "Appointments",
+                    "My Scheduled Appointments",
+                    "dashboard.png"
+                )),
+            )
+
+
+        elif self.role == "Receptionist":
+
+            nav = (
+                ("Dashboard", self.controller.show_dashboard),
+                ("Patients", self.controller.show_patients),
+                ("Appointments", lambda: self.controller.show_placeholder(
+                    "Appointments",
+                    "Patient Appointment Desk",
+                    "dashboard.png"
+                )),
+                ("Billing", self.controller.show_billing),
+            )
+
+
+        elif self.role == "Pharmacist":
+
+            nav = (
+                ("Dashboard", self.controller.show_dashboard),
+                ("Pharmacy", lambda: self.controller.show_placeholder(
+                    "Pharmacy",
+                    "Manage Medicine Inventory",
+                    "billing.png"
+                )),
+            )
+
+
+        elif self.role == "Accountant":
+
+            nav = (
+                ("Dashboard", self.controller.show_dashboard),
+                ("Billing", self.controller.show_billing),
+                ("Reports", lambda: self.controller.show_placeholder(
+                    "Reports",
+                    "Financial Reports",
+                    "dashboard.png"
+                )),
+            )
+
+
+    
+        else:
+
+            nav = (
+                    ("Dashboard", self.controller.show_dashboard),
+                )
         for title, command in nav:
             self._nav_button(title, command)
         tk.Frame(self, bg=COLORS["sidebar"]).pack(fill="both", expand=True)
-        self._nav_button("Logout", self.app.show_login, bottom=True)
+        self._nav_button("Logout", self.controller.show_login, bottom=True)
 
     def _nav_button(self, title, command, bottom=False):
         # Strip short uppercase prefixes (e.g., DASH/PAT) and keep one clean label.
@@ -333,7 +419,7 @@ class HospitalBillingApp(tk.Tk):
         Schema()
         Seeder().run()
 
-        self.title("MediCore ERP - Smart Hospital Management & Billing System")
+        self.title("MediCore  Smart Hospital Management & Billing System")
         self.geometry("1440x840")
         self.minsize(1180, 720)
         self.configure(bg=COLORS["bg"])
@@ -459,7 +545,7 @@ class HospitalBillingApp(tk.Tk):
 
     def show_shell(self, view: str = "Dashboard"):
         self.clear()
-        self.sidebar = Sidebar(self, self)
+        self.sidebar = Sidebar(self,self,self.current_user)
         self.sidebar.pack(side="left", fill="y")
         main = tk.Frame(self, bg=COLORS["bg"])
         main.pack(side="left", fill="both", expand=True)
@@ -685,20 +771,20 @@ class HospitalBillingApp(tk.Tk):
                 table_ref["table"].pack(fill="both", expand=True)
             else:
                 table_ref["table"].set_rows(rows)
+                selection = table.tree.selection()
 
         def selected_bill_id() -> int:
             table = table_ref["table"]
+            assert table is not None
             if table is None:
                 raise ValidationError("Invoice table is not ready yet.")
+
+            print("Selection:", table.tree.selection())   # <-- Add this
+
             selection = table.tree.selection()
+
             if not selection:
                 raise ValidationError("Select an invoice from the register first.")
-            invoice_number = table.tree.item(selection[0], "values")[0]
-            bill_id = bill_lookup.get(invoice_number)
-            if bill_id is None:
-                raise ValidationError("Unable to locate selected invoice details.")
-            return bill_id
-
         def export_selected_pdf():
             try:
                 bill_id = selected_bill_id()
@@ -707,6 +793,80 @@ class HospitalBillingApp(tk.Tk):
                 messagebox.showerror("PDF export failed", str(exc))
                 return
             messagebox.showinfo("PDF exported", f"Invoice PDF saved to:\n{pdf_path}")
+        
+        def download_selected_invoice():
+            try:
+                bill_id = selected_bill_id()
+
+                pdf_path = self.reports.export_invoice_pdf(bill_id)
+
+                destination = filedialog.asksaveasfilename(
+                    title="Download Invoice",
+                    defaultextension=".pdf",
+                    filetypes=[("PDF Files", "*.pdf")],
+                    initialfile=Path(pdf_path).name
+                )
+
+                if destination:
+                    shutil.copy(pdf_path, destination)
+
+                    messagebox.showinfo(
+                        "Download Complete",
+                        f"Invoice downloaded successfully.\n\n{destination}"
+                    )
+
+            except (ValidationError, ValueError, TypeError, OSError) as exc:
+                messagebox.showerror(
+                    "Download Failed",
+                    str(exc)
+                )
+
+        def open_selected_invoice():
+            try:
+                bill_id = selected_bill_id()
+
+                pdf_path = self.reports.export_invoice_pdf(bill_id)
+
+                if sys.platform.startswith("win"):
+                    os.startfile(pdf_path)
+
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", pdf_path])
+
+                else:
+                    subprocess.Popen(["xdg-open", pdf_path])
+
+            except Exception as e:
+                messagebox.showerror(
+                    "Open Invoice",
+                    str(e)
+                )
+
+        def print_selected_invoice():
+            try:
+                bill_id = selected_bill_id()
+
+                pdf_path = self.reports.export_invoice_pdf(bill_id)
+
+                if sys.platform.startswith("win"):
+                    os.startfile(pdf_path, "print")
+
+                else:
+                    if sys.platform == "darwin":
+                        subprocess.Popen(["lp", pdf_path])
+                    else:
+                        subprocess.Popen(["lp", pdf_path])
+
+                messagebox.showinfo(
+                    "Print",
+                    "Invoice sent to printer."
+                )
+
+            except Exception as e:
+                messagebox.showerror(
+                    "Print Failed",
+                    str(e)
+                )
 
         def email_selected_invoice():
             try:
@@ -731,10 +891,47 @@ class HospitalBillingApp(tk.Tk):
 
         actions = tk.Frame(self.content, bg=COLORS["bg"])
         actions.pack(fill="x", pady=(0, 10))
-        AppButton(actions, "Refresh Invoices", refresh_bills, variant="secondary").pack(side="left", padx=(0, 8))
-        AppButton(actions, "Export PDF", export_selected_pdf, variant="secondary").pack(side="left", padx=(0, 8))
-        AppButton(actions, "Email Invoice", email_selected_invoice, variant="secondary").pack(side="left")
+        AppButton(
+            actions,
+            "🔄 Refresh",
+            refresh_bills,
+            variant="secondary"
+        ).pack(side="left", padx=(0, 8))
 
+        AppButton(
+            actions,
+            "📂 Open PDF",
+            open_selected_invoice,
+            variant="secondary"
+        ).pack(side="left", padx=(0, 8))
+
+        AppButton(
+            actions,
+            "📄 Export PDF",
+            export_selected_pdf,
+            variant="secondary"
+        ).pack(side="left", padx=(0, 8))
+
+        AppButton(
+            actions,
+            "📥 Download",
+            download_selected_invoice,
+            variant="secondary"
+        ).pack(side="left", padx=(0, 8))
+
+        AppButton(
+            actions,
+            "🖨 Print",
+            print_selected_invoice,
+            variant="secondary"
+        ).pack(side="left", padx=(0, 8))
+
+        AppButton(
+            actions,
+            "📧 Email",
+            email_selected_invoice,
+            variant="primary"
+        ).pack(side="left")
         def save():
             try:
                 items = self.billing_items(values, medicine, medicines)

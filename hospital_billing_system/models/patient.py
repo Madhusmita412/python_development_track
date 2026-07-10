@@ -1,9 +1,4 @@
-"""
-=========================================================
-MediCore ERP - Patient Model
-=========================================================
-Dataclass over the `patients` table.
-"""
+
 
 from dataclasses import dataclass
 from typing import Any

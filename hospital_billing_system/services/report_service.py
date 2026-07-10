@@ -167,6 +167,32 @@ class ReportService:
         doc.save()
         return target
 
+    def export_all_invoices_pdf(self, target_dir: str | Path | None = None) -> dict:
+        if target_dir is None:
+            destination = self.root_dir / "exports" / "invoices"
+        else:
+            destination = Path(target_dir)
+        destination.mkdir(parents=True, exist_ok=True)
+
+        rows = self.db.fetch_all("SELECT id, invoice_number FROM bills ORDER BY bill_date DESC, id DESC")
+        exported: list[str] = []
+        failed: list[dict] = []
+        for row in rows:
+            try:
+                path = self.export_invoice_pdf(int(row["id"]), destination / f"{row['invoice_number']}.pdf")
+                exported.append(str(path))
+            except Exception as exc:
+                failed.append({"bill_id": int(row["id"]), "invoice_number": row["invoice_number"], "error": str(exc)})
+
+        return {
+            "total": len(rows),
+            "exported_count": len(exported),
+            "failed_count": len(failed),
+            "exported": exported,
+            "failed": failed,
+            "destination": str(destination),
+        }
+
     def email_invoice(self, bill_id: int, to_email: str | None = None, pdf_path: str | Path | None = None) -> dict:
         invoice = self.get_invoice_details(bill_id)
         recipient = (to_email or invoice.get("patient_email") or "").strip()
@@ -212,6 +238,47 @@ class ReportService:
             "invoice_number": invoice["invoice_number"],
             "attachment": str(attachment),
             "queued_file": str(queued_path),
+        }
+
+    def batch_email_invoices(self, only_unpaid: bool = False, limit: int | None = None) -> dict:
+        if only_unpaid:
+            rows = self.db.fetch_all(
+                """
+                SELECT id
+                FROM bills
+                WHERE payment_status != 'Paid'
+                ORDER BY bill_date DESC, id DESC
+                """
+            )
+        else:
+            rows = self.db.fetch_all("SELECT id FROM bills ORDER BY bill_date DESC, id DESC")
+
+        bill_ids = [int(row["id"]) for row in rows]
+        if limit is not None and limit > 0:
+            bill_ids = bill_ids[:limit]
+
+        sent: list[dict] = []
+        queued: list[dict] = []
+        failed: list[dict] = []
+
+        for bill_id in bill_ids:
+            try:
+                result = self.email_invoice(bill_id)
+                if result["status"] == "sent":
+                    sent.append(result)
+                else:
+                    queued.append(result)
+            except Exception as exc:
+                failed.append({"bill_id": bill_id, "error": str(exc)})
+
+        return {
+            "total": len(bill_ids),
+            "sent_count": len(sent),
+            "queued_count": len(queued),
+            "failed_count": len(failed),
+            "sent": sent,
+            "queued": queued,
+            "failed": failed,
         }
 
     @staticmethod

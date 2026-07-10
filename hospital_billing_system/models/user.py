@@ -1,17 +1,4 @@
-"""
-=========================================================
-MediCore ERP - User & Role Models
-=========================================================
-Plain dataclasses over the `roles` and `users` tables. No ORM,
-no database access here - just `from_row` to build an instance
-from a sqlite3.Row and `to_dict` to hand UI-safe data outward.
 
-Note: the RBAC *identity* type (which roles/permissions exist)
-lives in utils.constants.Role/Permission. RoleRecord here is the
-persisted row shape (id, description, stored permissions JSON) -
-keeping the two separate avoids a name clash when a module needs
-both the enum and the database row.
-"""
 
 import json
 from dataclasses import dataclass
