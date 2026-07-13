@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Reports — MediCore ERP{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+<div class="btn-row">
+  <a class="btn btn-secondary" href="/api/reports/export/bills.csv">Export Bills CSV</a>
+  <button class="btn btn-secondary" id="export-invoices">Export All Invoice PDFs</button>
+</div>
+<div class="charts-row">
+  <div class="chart-card"><canvas id="revenue-day-chart"></canvas></div>
+  <div class="chart-card"><canvas id="department-chart"></canvas></div>
+  <div class="chart-card"><canvas id="payment-status-chart"></canvas></div>
+</div>
+<div class="charts-row">
+  <div class="card">
+    <div class="card-title">Top Patients by Revenue</div>
+    <table>
+      <thead><tr><th>Patient</th><th>Bills</th><th>Revenue</th></tr></thead>
+      <tbody id="top-patients-body"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">Medicine Sales</div>
+    <table>
+      <thead><tr><th>Medicine</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+      <tbody id="medicine-sales-body"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadReports() {
+  try {
+    const data = await apiGet("/api/reports/summary");
+
+    new Chart(document.getElementById("revenue-day-chart"), {
+      type: "line",
+      data: {
+        labels: data.revenue_by_day.map(r => r.day).reverse(),
+        datasets: [{ label: "Revenue by Day", data: data.revenue_by_day.map(r => r.revenue).reverse(), borderColor: "#10b981", backgroundColor: "rgba(16,185,129,.15)", fill: true }],
+      },
+      options: { responsive: true, maintainAspectRatio: false },
+    });
+
+    new Chart(document.getElementById("department-chart"), {
+      type: "bar",
+      data: {
+        labels: data.revenue_by_department.map(r => r.department),
+        datasets: [{ label: "Revenue by Department", data: data.revenue_by_department.map(r => r.revenue), backgroundColor: "#2563eb" }],
+      },
+      options: { responsive: true, maintainAspectRatio: false },
+    });
+
+    new Chart(document.getElementById("payment-status-chart"), {
+      type: "pie",
+      data: {
+        labels: data.payment_status.map(r => r.payment_status),
+        datasets: [{ data: data.payment_status.map(r => r.total), backgroundColor: ["#2563eb", "#10b981", "#f59e0b", "#7c3aed"] }],
+      },
+      options: { responsive: true, maintainAspectRatio: false },
+    });
+
+    document.getElementById("top-patients-body").innerHTML = data.top_patients.map(p => `<tr>
+      <td>${p.patient}</td><td>${p.bills}</td><td>${p.revenue.toFixed(2)}</td></tr>`).join("") || "<tr><td colspan='3'>No data.</td></tr>";
+
+    document.getElementById("medicine-sales-body").innerHTML = data.medicine_sales.map(m => `<tr>
+      <td>${m.medicine}</td><td>${m.units_sold}</td><td>${m.revenue.toFixed(2)}</td></tr>`).join("") || "<tr><td colspan='3'>No data.</td></tr>";
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.getElementById("export-invoices").addEventListener("click", async () => {
+  try {
+    const result = await apiGet("/api/reports/export/invoices.zip");
+    showToast(`Exported ${result.exported_count}/${result.total} invoices to ${result.destination}.`, "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+loadReports();
+</script>
+{% endblock %}

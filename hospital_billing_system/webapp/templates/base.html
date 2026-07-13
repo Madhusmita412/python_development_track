@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}MediCore ERP{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-name">MediCore ERP</div>
+      <div class="brand-sub">Hospital Management Suite</div>
+    </div>
+    <nav class="nav">
+      {% set nav_items = {
+        'Administrator': [('dashboard', 'Dashboard'), ('patients', 'Patients'), ('doctors', 'Doctors'),
+                           ('appointments', 'Appointments'), ('pharmacy', 'Pharmacy'), ('billing', 'Billing'),
+                           ('reports', 'Reports'), ('settings', 'Settings')],
+        'Receptionist': [('dashboard', 'Dashboard'), ('patients', 'Patients'), ('appointments', 'Appointments'),
+                          ('billing', 'Billing')],
+        'Doctor': [('dashboard', 'Dashboard'), ('patients', 'Patients'), ('appointments', 'Appointments')],
+        'Pharmacist': [('dashboard', 'Dashboard'), ('pharmacy', 'Pharmacy')],
+        'Accountant': [('dashboard', 'Dashboard'), ('billing', 'Billing'), ('reports', 'Reports')],
+      } %}
+      {% set role = user.role_name if user else 'Administrator' %}
+      {% for key, label in nav_items.get(role, [('dashboard', 'Dashboard')]) %}
+        <a class="nav-link {{ 'active' if active_page == key else '' }}" href="{{ url_for(key ~ '.' ~ key ~ '_page') }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <form action="{{ url_for('auth.logout_page') }}" method="get" class="logout-form">
+      <button type="submit" class="nav-link logout-btn">Logout</button>
+    </form>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="page-title">{% block page_title %}{% endblock %}</div>
+      <div class="user-chip">
+        <span class="user-name">{{ user.full_name if user else '' }}</span>
+        <span class="user-role">{{ user.role_name if user else '' }}</span>
+      </div>
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Billing — MediCore ERP{% endblock %}
+{% block page_title %}Billing Workspace{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-title">Create Invoice</div>
+  <form id="billing-form">
+    <div class="form-grid">
+      <div class="form-field"><label>Patient</label><select name="patient_id" id="patient-select" required></select></div>
+      <div class="form-field"><label>Doctor</label><select name="doctor_id" id="doctor-select"></select></div>
+      <div class="form-field"><label>Consultation</label><input name="consultation" type="number" min="0" step="0.01" value="500"></div>
+      <div class="form-field"><label>Lab</label><input name="lab" type="number" min="0" step="0.01" value="0"></div>
+      <div class="form-field"><label>Room</label><input name="room" type="number" min="0" step="0.01" value="0"></div>
+      <div class="form-field"><label>Other Amount</label><input name="other_amount" type="number" min="0" step="0.01" value="0"></div>
+      <div class="form-field"><label>Other Description</label><input name="other_desc"></div>
+      <div class="form-field"><label>Medicine</label><select name="medicine_id" id="medicine-select"></select></div>
+      <div class="form-field"><label>Medicine Qty</label><input name="medicine_qty" type="number" min="0" value="0"></div>
+      <div class="form-field"><label>Tax %</label><input name="tax_percent" type="number" min="0" step="0.01" value="5"></div>
+      <div class="form-field"><label>Discount %</label><input name="discount_percent" type="number" min="0" step="0.01" value="0"></div>
+      <div class="form-field"><label>Paid Now</label><input name="amount_paid" type="number" min="0" step="0.01" value="0"></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-primary">Create Invoice</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-title">Invoice Register</div>
+  <div class="btn-row">
+    <button class="btn btn-secondary" id="refresh-bills">Refresh</button>
+    <button class="btn btn-secondary" id="view-pdf">View PDF</button>
+    <button class="btn btn-secondary" id="download-pdf">Download</button>
+    <button class="btn btn-secondary" id="print-pdf">Print</button>
+    <button class="btn btn-primary" id="email-invoice">Email Invoice</button>
+  </div>
+  <table>
+    <thead><tr><th></th><th>Invoice</th><th>Patient</th><th>Doctor</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody id="bills-body"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let selectedBillId = null;
+let medicinesById = {};
+
+function fillSelect(select, items) {
+  select.innerHTML = items.map(i => `<option value="${i.id}">${i.label}</option>`).join("");
+}
+
+async function loadFormData() {
+  const data = await apiGet("/api/billing/form-data");
+  fillSelect(document.getElementById("patient-select"), data.patients);
+  fillSelect(document.getElementById("doctor-select"), data.doctors);
+  fillSelect(document.getElementById("medicine-select"), data.medicines);
+  medicinesById = {};
+  data.medicines.forEach(m => { medicinesById[m.id] = m; });
+}
+
+function selectBillRow(row, billId) {
+  document.querySelectorAll("#bills-body tr").forEach(tr => tr.classList.remove("selected"));
+  row.classList.add("selected");
+  selectedBillId = billId;
+}
+
+async function loadBills() {
+  try {
+    const data = await apiGet("/api/billing/bills");
+    const body = document.getElementById("bills-body");
+    body.innerHTML = "";
+    data.bills.forEach(b => {
+      const row = document.createElement("tr");
+      row.innerHTML = `<td><input type="radio" name="bill-pick"></td><td>${b.invoice_number}</td><td>${b.patient_name}</td><td>${b.doctor_name}</td><td>${b.grand_total}</td><td>${b.payment_status}</td>`;
+      row.querySelector("input").addEventListener("change", () => selectBillRow(row, b.id));
+      row.addEventListener("click", () => { row.querySelector("input").checked = true; selectBillRow(row, b.id); });
+      body.appendChild(row);
+    });
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function requireSelectedBill() {
+  if (!selectedBillId) {
+    showToast("Select an invoice from the register first.", "error");
+    return null;
+  }
+  return selectedBillId;
+}
+
+document.getElementById("refresh-bills").addEventListener("click", loadBills);
+
+document.getElementById("view-pdf").addEventListener("click", () => {
+  const billId = requireSelectedBill();
+  if (!billId) return;
+  window.open(`/api/billing/bills/${billId}/pdf`, "_blank");
+});
+
+document.getElementById("download-pdf").addEventListener("click", () => {
+  const billId = requireSelectedBill();
+  if (!billId) return;
+  window.location.href = `/api/billing/bills/${billId}/pdf?download=1`;
+});
+
+document.getElementById("print-pdf").addEventListener("click", () => {
+  const billId = requireSelectedBill();
+  if (!billId) return;
+  const win = window.open(`/api/billing/bills/${billId}/pdf`, "_blank");
+  if (win) {
+    win.addEventListener("load", () => win.print());
+  }
+});
+
+document.getElementById("email-invoice").addEventListener("click", async () => {
+  const billId = requireSelectedBill();
+  if (!billId) return;
+  const email = prompt("Recipient email (leave blank to use patient's email on file):", "") || "";
+  try {
+    const result = await apiPost(`/api/billing/bills/${billId}/email`, { email });
+    if (result.status === "sent") {
+      showToast(`Invoice emailed to ${result.recipient}.`, "success");
+    } else {
+      showToast(`SMTP not configured. Invoice queued at ${result.queued_file}.`, "success");
+    }
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+document.getElementById("billing-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  const items = [];
+  const charges = [
+    ["consultation", "Consultation"],
+    ["lab", "Lab Services"],
+    ["room", "Room Charges"],
+  ];
+  charges.forEach(([key, label]) => {
+    const amount = parseFloat(data[key] || 0);
+    if (amount > 0) items.push({ item_type: label === "Consultation" ? "Consultation" : (label === "Lab Services" ? "Lab Test" : "Room"), description: label, quantity: 1, unit_price: amount });
+  });
+  const otherAmount = parseFloat(data.other_amount || 0);
+  if (otherAmount > 0) {
+    items.push({ item_type: "Other", description: data.other_desc || "Other Charges", quantity: 1, unit_price: otherAmount });
+  }
+  const medQty = parseInt(data.medicine_qty || 0, 10);
+  if (medQty > 0) {
+    const med = medicinesById[data.medicine_id];
+    if (!med) {
+      showToast("Choose a valid medicine before adding quantity.", "error");
+      return;
+    }
+    items.push({ item_type: "Medicine", description: med.label.split(" (")[0], quantity: medQty, unit_price: med.price, medicine_id: parseInt(data.medicine_id, 10) });
+  }
+  if (items.length === 0) {
+    showToast("Add at least one bill item.", "error");
+    return;
+  }
+
+  const body = {
+    patient_id: parseInt(data.patient_id, 10),
+    doctor_id: data.doctor_id ? parseInt(data.doctor_id, 10) : null,
+    items: items,
+    tax_percent: parseFloat(data.tax_percent || 0),
+    discount_percent: parseFloat(data.discount_percent || 0),
+    amount_paid: parseFloat(data.amount_paid || 0),
+    payment_method: "Cash",
+  };
+
+  try {
+    await apiPost("/api/billing/bills", body);
+    showToast("Invoice saved successfully.", "success");
+    loadBills();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+(async function init() {
+  try {
+    await loadFormData();
+    await loadBills();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+})();
+</script>
+{% endblock %}

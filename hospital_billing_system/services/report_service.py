@@ -28,6 +28,57 @@ class ReportService:
         )
         return [dict(row) for row in rows]
 
+    def revenue_by_department(self) -> list[dict]:
+        rows = self.db.fetch_all(
+            """
+            SELECT COALESCE(dep.name, 'Unassigned') AS department, COUNT(*) AS bills,
+                   COALESCE(SUM(b.grand_total), 0) AS revenue
+            FROM bills b
+            LEFT JOIN doctors doc ON doc.id = b.doctor_id
+            LEFT JOIN departments dep ON dep.id = doc.department_id
+            GROUP BY department
+            ORDER BY revenue DESC
+            """
+        )
+        return [dict(row) for row in rows]
+
+    def top_patients_by_revenue(self, limit: int = 10) -> list[dict]:
+        rows = self.db.fetch_all(
+            """
+            SELECT p.full_name AS patient, COUNT(*) AS bills, COALESCE(SUM(b.grand_total), 0) AS revenue
+            FROM bills b
+            JOIN patients p ON p.id = b.patient_id
+            GROUP BY p.id
+            ORDER BY revenue DESC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+        return [dict(row) for row in rows]
+
+    def medicine_sales(self) -> list[dict]:
+        rows = self.db.fetch_all(
+            """
+            SELECT bi.description AS medicine, SUM(bi.quantity) AS units_sold,
+                   COALESCE(SUM(bi.total_price), 0) AS revenue
+            FROM bill_items bi
+            WHERE bi.item_type = 'Medicine'
+            GROUP BY bi.description
+            ORDER BY revenue DESC
+            """
+        )
+        return [dict(row) for row in rows]
+
+    def payment_status_breakdown(self) -> list[dict]:
+        rows = self.db.fetch_all(
+            """
+            SELECT payment_status, COUNT(*) AS bills, COALESCE(SUM(grand_total), 0) AS total
+            FROM bills
+            GROUP BY payment_status
+            """
+        )
+        return [dict(row) for row in rows]
+
     def export_bills_csv(self, path: str | Path) -> Path:
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)

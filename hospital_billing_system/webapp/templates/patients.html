@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Patients — MediCore ERP{% endblock %}
+{% block page_title %}Patient Management{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-title">Register Patient</div>
+  <form id="patient-form">
+    <div class="form-grid">
+      <div class="form-field"><label>Full Name</label><input name="full_name" required></div>
+      <div class="form-field"><label>Age</label><input name="age" type="number" min="0" max="150"></div>
+      <div class="form-field"><label>Gender</label>
+        <select name="gender">{% for g in genders %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select>
+      </div>
+      <div class="form-field"><label>Blood Group</label>
+        <select name="blood_group">{% for b in blood_groups %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</select>
+      </div>
+      <div class="form-field"><label>Phone</label><input name="phone"></div>
+      <div class="form-field"><label>Email</label><input name="email" type="email"></div>
+      <div class="form-field"><label>Address</label><input name="address"></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-primary">Add Patient</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-title">Patient Directory</div>
+  <div class="form-field" style="max-width:280px;margin-bottom:10px;">
+    <input id="patient-search" placeholder="Search by name, code, or phone">
+  </div>
+  <table>
+    <thead><tr><th>Code</th><th>Name</th><th>Age</th><th>Gender</th><th>Blood</th><th>Phone</th></tr></thead>
+    <tbody id="patients-body"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadPatients() {
+  const search = document.getElementById("patient-search").value;
+  try {
+    const data = await apiGet("/api/patients?search=" + encodeURIComponent(search));
+    document.getElementById("patients-body").innerHTML = data.patients.map(p => `<tr>
+      <td>${p.patient_code}</td><td>${p.full_name}</td><td>${p.age || ""}</td>
+      <td>${p.gender || ""}</td><td>${p.blood_group || ""}</td><td>${p.phone || ""}</td>
+    </tr>`).join("") || "<tr><td colspan='6'>No patients found.</td></tr>";
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.getElementById("patient-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  try {
+    await apiPost("/api/patients", data);
+    event.target.reset();
+    showToast("Patient saved.", "success");
+    loadPatients();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+let searchTimer;
+document.getElementById("patient-search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadPatients, 250);
+});
+
+loadPatients();
+</script>
+{% endblock %}

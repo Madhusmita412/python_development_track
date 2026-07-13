@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Settings — MediCore ERP{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-title">Hospital Profile</div>
+  <form id="settings-form">
+    <div class="form-grid">
+      <div class="form-field"><label>Hospital Name</label><input name="hospital_name" required></div>
+      <div class="form-field"><label>Address</label><input name="address"></div>
+      <div class="form-field"><label>Phone</label><input name="phone"></div>
+      <div class="form-field"><label>Email</label><input name="email"></div>
+      <div class="form-field"><label>Default Tax %</label><input name="tax_percent_default" type="number" min="0" step="0.01"></div>
+      <div class="form-field"><label>Currency</label><input name="currency"></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-primary">Save Settings</button></div>
+  </form>
+</div>
+
+<div class="card" id="users-card" style="display:none;">
+  <div class="card-title">User Accounts</div>
+  <table>
+    <thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody id="users-body"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadSettings() {
+  try {
+    const data = await apiGet("/api/settings");
+    const form = document.getElementById("settings-form");
+    Object.keys(data).forEach(key => {
+      if (form.elements[key] !== undefined) form.elements[key].value = data[key] ?? "";
+    });
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function toggleUser(id, isActive) {
+  try {
+    await apiPost(`/api/settings/users/${id}/active`, { is_active: isActive });
+    showToast("User updated.", "success");
+    loadUsers();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadUsers() {
+  try {
+    const data = await apiGet("/api/settings/users");
+    document.getElementById("users-card").style.display = "block";
+    const body = document.getElementById("users-body");
+    body.innerHTML = "";
+    data.users.forEach(u => {
+      const row = document.createElement("tr");
+      const badge = u.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-muted">Disabled</span>';
+      row.innerHTML = `<td>${u.username}</td><td>${u.full_name}</td><td>${u.role_name}</td><td>${badge}</td><td></td>`;
+      const btn = document.createElement("button");
+      btn.className = "btn btn-secondary";
+      btn.textContent = u.is_active ? "Disable" : "Enable";
+      btn.addEventListener("click", () => toggleUser(u.id, !u.is_active));
+      row.lastElementChild.appendChild(btn);
+      body.appendChild(row);
+    });
+  } catch (err) {
+    // Non-admin users cannot list accounts; silently skip.
+  }
+}
+
+document.getElementById("settings-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  try {
+    await apiPost("/api/settings", data);
+    showToast("Settings saved.", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+loadSettings();
+loadUsers();
+</script>
+{% endblock %}

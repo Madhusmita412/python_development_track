@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MediCore ERP{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
+{% block content %}
+<div class="kpi-grid" id="kpi-grid"></div>
+<div class="charts-row">
+  <div class="chart-card"><canvas id="revenue-chart"></canvas></div>
+  <div class="card" style="height:280px;overflow:auto;">
+    <div class="card-title">Recent Bills</div>
+    <table>
+      <thead><tr><th>Invoice</th><th>Patient</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody id="recent-bills-body"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function kpiCard(label, value, sub, trend) {
+  return `<div class="kpi-card">
+    <div class="kpi-top"><span class="kpi-label">${label}</span><span class="kpi-trend">${trend}</span></div>
+    <div class="kpi-value">${value}</div>
+    <div class="kpi-sub">${sub}</div>
+  </div>`;
+}
+
+async function loadDashboard() {
+  try {
+    const data = await apiGet("/api/dashboard/stats");
+    const grid = document.getElementById("kpi-grid");
+    grid.innerHTML = [
+      kpiCard("Patients", data.patients, "Registered patients", "Live"),
+      kpiCard("Doctors", data.doctors, "Active specialists", "Live"),
+      kpiCard("Revenue", data.revenue, "Collected invoice value", "Live"),
+      kpiCard("Bills", data.bills, "Invoices generated", "Live"),
+      kpiCard("Low Stock", data.low_stock, "Medicine batches", data.low_stock > 0 ? "Alert" : "OK"),
+      kpiCard("Appointments", data.upcoming_appointments, "Upcoming visits", "Live"),
+    ].join("");
+
+    const body = document.getElementById("recent-bills-body");
+    body.innerHTML = data.recent_bills.map(b => `<tr>
+      <td>${b.invoice_number}</td><td>${b.patient_name}</td><td>${b.grand_total}</td><td>${b.payment_status}</td>
+    </tr>`).join("") || "<tr><td colspan='4'>No bills yet.</td></tr>";
+
+    new Chart(document.getElementById("revenue-chart"), {
+      type: "bar",
+      data: {
+        labels: data.recent_bills.map(b => b.invoice_number).reverse(),
+        datasets: [{ label: "Recent invoice totals", data: data.recent_bills.map(b => parseFloat(b.grand_total.replace(/[^0-9.]/g, "")) || 0).reverse(), backgroundColor: "#2563eb" }],
+      },
+      options: { responsive: true, maintainAspectRatio: false },
+    });
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+loadDashboard();
+</script>
+{% endblock %}

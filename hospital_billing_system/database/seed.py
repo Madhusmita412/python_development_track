@@ -99,10 +99,11 @@ class Seeder:
         if row is None:
             raise ValueError("Record not found.")
 
-            record_id = row["id"]
-            # ---------------------------------------------------
-            # Departments
-            # ---------------------------------------------------
+        return row["id"]
+
+    # ---------------------------------------------------
+    # Departments
+    # ---------------------------------------------------
 
     def _seed_departments(self) -> None:
         for name, description in self._DEPARTMENTS:
@@ -115,18 +116,18 @@ class Seeder:
         row = self.db.fetch_one(
             "SELECT id FROM departments WHERE name = ?",
             (name,)
-    )
+        )
 
         if row is None:
             raise ValueError(f"Department '{name}' not found.")
 
-            return row["id"]
+        return row["id"]
 
     # ---------------------------------------------------
     # Employees & Doctors
     # ---------------------------------------------------
 
-    def _seed_employees_and_doctors(self) ->int:
+    def _seed_employees_and_doctors(self) -> int | None:
         first_employee_id = None
 
         for index, (full_name, department_name, specialization, qualification, experience, fee) in enumerate(
@@ -171,7 +172,6 @@ class Seeder:
 
             doctor_id = doctor_row["id"]
 
-
             self.db.execute(
                 "UPDATE departments SET head_doctor_id = ? WHERE id = ? AND head_doctor_id IS NULL",
                 (doctor_id, department_id),
@@ -180,13 +180,13 @@ class Seeder:
             if first_employee_id is None:
                 first_employee_id = employee_id
 
-            return first_employee_id
+        return first_employee_id
 
     # ---------------------------------------------------
     # Users (login accounts - one per role, for the Demo Credentials panel)
     # ---------------------------------------------------
 
-    def _seed_users(self, doctor_employee_id: int) -> None:
+    def _seed_users(self, doctor_employee_id: int | None) -> None:
         demo_accounts = (
             # username, password, full_name, role, employee_id
             ("admin", "admin123", "System Administrator", Role.ADMINISTRATOR, None),

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Pharmacy — MediCore ERP{% endblock %}
+{% block page_title %}Pharmacy Management{% endblock %}
+{% block content %}
+<div class="kpi-grid" id="pharmacy-kpis"></div>
+
+<div class="card">
+  <div class="card-title">Add Medicine</div>
+  <form id="medicine-form">
+    <div class="form-grid">
+      <div class="form-field"><label>Name</label><input name="name" required></div>
+      <div class="form-field"><label>Category</label><input name="category"></div>
+      <div class="form-field"><label>Unit</label><input name="unit" value="tablet"></div>
+      <div class="form-field"><label>Price</label><input name="price" type="number" min="0" step="0.01" required></div>
+      <div class="form-field"><label>Supplier</label><select name="supplier_id" id="supplier-select"></select></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-primary">Add Medicine</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">Add Supplier</div>
+  <form id="supplier-form">
+    <div class="form-grid">
+      <div class="form-field"><label>Name</label><input name="name" required></div>
+      <div class="form-field"><label>Contact Person</label><input name="contact_person"></div>
+      <div class="form-field"><label>Phone</label><input name="phone"></div>
+      <div class="form-field"><label>Email</label><input name="email"></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-secondary">Add Supplier</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">Add Stock Batch</div>
+  <form id="stock-form">
+    <div class="form-grid">
+      <div class="form-field"><label>Medicine</label><select name="medicine_id" id="stock-medicine-select" required></select></div>
+      <div class="form-field"><label>Batch Number</label><input name="batch_number"></div>
+      <div class="form-field"><label>Quantity</label><input name="quantity" type="number" min="1" required></div>
+      <div class="form-field"><label>Reorder Level</label><input name="reorder_level" type="number" min="0" value="20"></div>
+      <div class="form-field"><label>Expiry Date</label><input name="expiry_date" type="date"></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-secondary">Add Stock</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">Medicine Inventory</div>
+  <div class="form-field" style="max-width:280px;margin-bottom:10px;">
+    <input id="medicine-search" placeholder="Search medicines">
+  </div>
+  <table>
+    <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Supplier</th><th>Stock</th><th>Price</th><th>Earliest Expiry</th><th></th></tr></thead>
+    <tbody id="medicines-body"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function kpiCard(label, value, sub, trend) {
+  return `<div class="kpi-card">
+    <div class="kpi-top"><span class="kpi-label">${label}</span><span class="kpi-trend">${trend}</span></div>
+    <div class="kpi-value">${value}</div>
+    <div class="kpi-sub">${sub}</div>
+  </div>`;
+}
+
+async function loadStats() {
+  const data = await apiGet("/api/pharmacy/stats");
+  document.getElementById("pharmacy-kpis").innerHTML = [
+    kpiCard("Total Medicines", data.total_medicines, "Catalog size", "Live"),
+    kpiCard("Total Units", data.total_units, "In stock", "Live"),
+    kpiCard("Low Stock Batches", data.low_stock_count, "Below reorder level", data.low_stock_count > 0 ? "Alert" : "OK"),
+    kpiCard("Expiring Soon", data.expiring_count, "Within 30 days", data.expiring_count > 0 ? "Alert" : "OK"),
+  ].join("");
+}
+
+async function loadSuppliers() {
+  const data = await apiGet("/api/pharmacy/suppliers");
+  const options = data.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  document.getElementById("supplier-select").innerHTML = `<option value="">None</option>` + options;
+}
+
+async function loadMedicinesForStock() {
+  const data = await apiGet("/api/pharmacy/medicines");
+  document.getElementById("stock-medicine-select").innerHTML = data.medicines.map(m => `<option value="${m.id}">${m.name} (${m.medicine_code})</option>`).join("");
+}
+
+async function deleteMedicine(id) {
+  if (!confirm("Delete this medicine?")) return;
+  try {
+    await apiDelete(`/api/pharmacy/medicines/${id}`);
+    showToast("Medicine deleted.", "success");
+    loadMedicines();
+    loadMedicinesForStock();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadMedicines() {
+  const search = document.getElementById("medicine-search").value;
+  try {
+    const data = await apiGet("/api/pharmacy/medicines?search=" + encodeURIComponent(search));
+    const body = document.getElementById("medicines-body");
+    body.innerHTML = "";
+    data.medicines.forEach(m => {
+      const row = document.createElement("tr");
+      const stockBadge = m.stock <= 0 ? "badge-danger" : (m.stock < 20 ? "badge-warning" : "badge-success");
+      row.innerHTML = `<td>${m.medicine_code}</td><td>${m.name}</td><td>${m.category || ""}</td>
+        <td>${m.supplier_name || ""}</td><td><span class="badge ${stockBadge}">${m.stock}</span></td>
+        <td>${m.price_display}</td><td>${m.earliest_expiry || "-"}</td><td></td>`;
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn btn-danger";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", () => deleteMedicine(m.id));
+      row.lastElementChild.appendChild(delBtn);
+      body.appendChild(row);
+    });
+    if (!data.medicines.length) body.innerHTML = "<tr><td colspan='8'>No medicines found.</td></tr>";
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.getElementById("medicine-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  try {
+    await apiPost("/api/pharmacy/medicines", data);
+    event.target.reset();
+    showToast("Medicine added.", "success");
+    loadMedicines();
+    loadMedicinesForStock();
+    loadStats();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+document.getElementById("supplier-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  try {
+    await apiPost("/api/pharmacy/suppliers", data);
+    event.target.reset();
+    showToast("Supplier added.", "success");
+    loadSuppliers();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+document.getElementById("stock-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  try {
+    await apiPost("/api/pharmacy/inventory", data);
+    event.target.reset();
+    showToast("Stock added.", "success");
+    loadMedicines();
+    loadStats();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+let searchTimer;
+document.getElementById("medicine-search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadMedicines, 250);
+});
+
+(async function init() {
+  await loadStats();
+  await loadSuppliers();
+  await loadMedicinesForStock();
+  await loadMedicines();
+})();
+</script>
+{% endblock %}

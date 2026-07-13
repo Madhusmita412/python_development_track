@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login — MediCore ERP</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="login-shell">
+  <div class="login-card">
+    <div class="login-left">
+      <div class="login-title">Welcome to MediCore</div>
+      <div class="login-sub">Enterprise hospital management and billing workspace.</div>
+      <form id="login-form">
+        <div class="form-field" style="margin-bottom:12px;">
+          <label>Username</label>
+          <input type="text" name="username" value="admin" required>
+        </div>
+        <div class="form-field" style="margin-bottom:16px;">
+          <label>Password</label>
+          <input type="password" name="password" value="admin123" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Login to Dashboard</button>
+      </form>
+      <div class="login-demo">
+        Demo credentials: admin/admin123, reception/reception123, doctor/doctor123, pharmacist/pharma123, accountant/accountant123
+      </div>
+    </div>
+    <div class="login-right">
+      <div style="font-size:22px;font-weight:700;margin-bottom:8px;">Smart Hospital Management</div>
+      <div style="opacity:.85;margin-bottom:18px;font-size:13px;">A polished operations command center for patient care, billing, pharmacy, and executive reporting.</div>
+      <div class="login-feature">Unified patient records</div>
+      <div class="login-feature">Billing with payment tracking</div>
+      <div class="login-feature">Operational KPIs and analytics</div>
+      <div class="login-feature">Pharmacy stock visibility</div>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>
+document.getElementById("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  try {
+    await apiPost("/api/login", data);
+    window.location.href = "/";
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+</script>
+</body>
+</html>

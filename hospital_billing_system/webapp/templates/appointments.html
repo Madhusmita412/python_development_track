@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Appointments — MediCore ERP{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-title">Schedule Appointment</div>
+  <form id="appointment-form">
+    <div class="form-grid">
+      <div class="form-field"><label>Patient</label><select name="patient_id" id="patient-select" required></select></div>
+      <div class="form-field"><label>Doctor</label><select name="doctor_id" id="doctor-select" required></select></div>
+      <div class="form-field"><label>Date</label><input name="appointment_date" type="date" required></div>
+      <div class="form-field"><label>Time</label><input name="appointment_time" type="time" required></div>
+      <div class="form-field"><label>Reason</label><input name="reason"></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-primary">Schedule</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-title">Appointment Schedule</div>
+  <div class="form-grid" style="margin-bottom:10px;max-width:500px;">
+    <div class="form-field"><input id="appt-search" placeholder="Search by patient, doctor, or code"></div>
+    <div class="form-field"><input id="appt-date-filter" type="date"></div>
+  </div>
+  <table>
+    <thead><tr><th>Code</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="appointments-body"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const STATUSES = {{ statuses | tojson }};
+
+function fillSelect(select, items) {
+  select.innerHTML = items.map(i => `<option value="${i.id}">${i.label}</option>`).join("");
+}
+
+async function loadFormData() {
+  const data = await apiGet("/api/appointments/form-data");
+  fillSelect(document.getElementById("patient-select"), data.patients);
+  fillSelect(document.getElementById("doctor-select"), data.doctors);
+}
+
+function statusBadge(status) {
+  const cls = status === "Completed" ? "badge-success" : status === "Cancelled" ? "badge-danger" : status === "No-show" ? "badge-warning" : "badge-muted";
+  return `<span class="badge ${cls}">${status}</span>`;
+}
+
+async function updateStatus(id, status) {
+  try {
+    await apiPost(`/api/appointments/${id}/status`, { status });
+    showToast("Appointment updated.", "success");
+    loadAppointments();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function deleteAppointment(id) {
+  if (!confirm("Delete this appointment?")) return;
+  try {
+    await apiDelete(`/api/appointments/${id}`);
+    showToast("Appointment deleted.", "success");
+    loadAppointments();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadAppointments() {
+  const search = document.getElementById("appt-search").value;
+  const dateFilter = document.getElementById("appt-date-filter").value;
+  try {
+    const params = new URLSearchParams({ search });
+    if (dateFilter) params.set("date", dateFilter);
+    const data = await apiGet("/api/appointments?" + params.toString());
+    const body = document.getElementById("appointments-body");
+    body.innerHTML = "";
+    data.appointments.forEach(a => {
+      const row = document.createElement("tr");
+      const select = document.createElement("select");
+      STATUSES.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        if (s === a.status) opt.selected = true;
+        select.appendChild(opt);
+      });
+      select.addEventListener("change", () => updateStatus(a.id, select.value));
+
+      row.innerHTML = `<td>${a.appointment_code}</td><td>${a.patient_name}</td><td>${a.doctor_name}</td>
+        <td>${a.appointment_date}</td><td>${a.appointment_time}</td><td class="status-cell">${statusBadge(a.status)}</td><td></td>`;
+      const statusCell = row.querySelector(".status-cell");
+      statusCell.appendChild(document.createElement("br"));
+      statusCell.appendChild(select);
+      const actionsCell = row.lastElementChild;
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn btn-danger";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", () => deleteAppointment(a.id));
+      actionsCell.appendChild(delBtn);
+      body.appendChild(row);
+    });
+    if (!data.appointments.length) {
+      body.innerHTML = "<tr><td colspan='7'>No appointments found.</td></tr>";
+    }
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.getElementById("appointment-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = formCollect(event.target);
+  try {
+    await apiPost("/api/appointments", data);
+    event.target.reset();
+    showToast("Appointment scheduled.", "success");
+    loadAppointments();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+});
+
+let searchTimer;
+document.getElementById("appt-search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadAppointments, 250);
+});
+document.getElementById("appt-date-filter").addEventListener("change", loadAppointments);
+
+(async function init() {
+  await loadFormData();
+  await loadAppointments();
+})();
+</script>
+{% endblock %}
